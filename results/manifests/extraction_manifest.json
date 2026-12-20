@@ -1,0 +1,21 @@
+{
+  "device": "mps",
+  "logits_file": "results/logits/model1_logits.npz",
+  "logits_sha256": "d9f57c82665520408ed575628940af1e0ae7d48560bdfefdb59d29632b9d0604",
+  "checkpoint_sha256s": {
+    "cnn_medium_s4_seed0.pt": "9cb35eaf127f2665bd2f0ccff67be04c9d5af7d300f9ea6c08b068b9a94e9859",
+    "cnn_medium_s4_seed1.pt": "3a593700dabb45f6675037ce45ff6fff787984bcc12231562c8286380afb04e8",
+    "cnn_medium_s4_seed2.pt": "65f260f94a5afa2c0c538df0ecdae1126df193eb82fe33430c1bbad0578871d6",
+    "cnn_medium_s4_seed3.pt": "1d261182b98d7c53df612e3934deacbfaf02f4c2cf1a3da0dfec406d911a7672",
+    "cnn_medium_s4_seed4.pt": "d44311f10af530cad4bf0975f243d2c070622ca22cbc0a6907a446cdac92565e",
+    "radial_baseline.npz": "b50a111f1c44541b6dd576f030d9229e158b8b91ed53b0320e199f9c8af8a99b"
+  },
+  "max_abs_parity_diff_vs_shift360": {
+    "cnn_seed0": 1.341601022497585e-07,
+    "cnn_seed1": 1.2069580568319083e-07,
+    "cnn_seed2": 1.2005382976632006e-07,
+    "cnn_seed3": 1.386365479083551e-07,
+    "cnn_seed4": 1.2515998293327613e-07,
+    "radial_baseline": 0.0
+  }
+}

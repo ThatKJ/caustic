@@ -1,0 +1,76 @@
+experiment:
+  name: caustic_model1_reliability_v1
+  version: 0.1.0
+  description: >
+    Paired reliability, calibration degradation, conformal validity, and
+    selective-prediction benchmark on Model I strong-lensing dark-matter
+    classifiers across 11 controlled physical and observational shift conditions.
+  random_seed: 20261221
+  split_seed: 20261213
+  bootstrap_seed: 0
+  bootstrap_replicates: 2000
+
+classes:
+  - no_sub
+  - cdm
+  - axion
+
+conditions:
+  - nominal
+  - noise_redraw
+  - psf_012
+  - psf_016
+  - bkg_002
+  - bkg_003
+  - mass_0975
+  - mass_1025
+  - mass_105
+  - mass_095
+  - ring_matched
+
+condition_categories:
+  nominal: reference
+  noise_redraw: stochastic_control
+  psf_012: observational_psf
+  psf_016: observational_psf
+  bkg_002: observational_noise
+  bkg_003: observational_noise
+  mass_0975: physical_mass
+  mass_1025: physical_mass
+  mass_105: physical_mass
+  mass_095: physical_mass
+  ring_matched: deflection_control
+
+# External read-only data paths are used ONLY by `caustic extract` (not required
+# for `caustic run`, `caustic verify`, `caustic figures`, or `pytest`, which read
+# the compact saved archive `results/logits/model1_logits.npz`).
+# Override root with environment variable `CAUSTIC_DATA_ROOT`.
+sources:
+  data_root_env: CAUSTIC_DATA_ROOT
+  raw_pool_dir: data/raw_model1_pool
+  train_dir: data/train_1800
+  benchmark_dir: data/benchmark_11cond
+  checkpoints_dir: data/checkpoints
+  existing_eval_dir: data/existing_eval
+  seeds: [0, 1, 2, 3, 4]
+  expected_groups: 100
+  expected_train_per_class: 600
+  expected_pool_per_class: 1200
+
+partitions:
+  # Disjoint slices drawn deterministically from the 1,200/class unseen nominal pool
+  # (perm[2400:] under SPLIT_SEED=20261213), strictly disjoint from train_1800 and benchmark_11cond.
+  temp_cal_per_class: 400
+  cp_cal_per_class: 400
+  id_test_per_class: 400
+  partition_shuffle_seed: 20261221
+
+calibration:
+  ece_bins: 10
+  temperature_bounds: [0.05, 10.0]
+  conformal_alphas: [0.05, 0.10, 0.20]
+  primary_alpha: 0.10
+  aps_randomize: false
+  selective_coverages: [0.30, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00]
+  high_confidence_error_thresholds: [0.80, 0.90, 0.95]
+  saliency_groups: [0, 50, 99]

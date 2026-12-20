@@ -1,0 +1,59 @@
+{
+  "manifest_version": "1.0",
+  "project": "CAUSTIC",
+  "release": "v0.1.0",
+  "experiment_name": "caustic_model1_reliability_v1",
+  "central_question": "Can inference-time uncertainty identify scientific ML failures under physically meaningful distribution shifts, and where does it break?",
+  "attribution": {
+    "caustic_code_license": "MIT (Copyright 2026 Kirtan Joshi)",
+    "reused_checkpoints_source": "https://github.com/ThatKJ/deeplense-robustness-research/releases/tag/v1.0.0-checkpoints",
+    "reused_checkpoints_archive_sha256": "cc42ac2b613125c6dc1f5f7c57b737bd1e5d1c3f21faae17dbc90565ed74c6a4",
+    "upstream_architecture_and_shift_design": "ML4SCI/DeepLense-AI-Scientist (#360, MIT License, Copyright 2026 Pranath Reddy Kumbam)"
+  },
+  "data_accounting": {
+    "train_1800": { "instances": 1800, "unique_sha256": 1800, "independent_sources": 1800, "role": "frozen_training" },
+    "temp_cal": { "instances": 1200, "unique_sha256": 1200, "independent_sources": 1200, "role": "temperature_fitting" },
+    "cp_cal": { "instances": 1200, "unique_sha256": 1200, "independent_sources": 1200, "role": "conformal_quantiles_and_id_thresholds" },
+    "id_test": { "instances": 1200, "unique_sha256": 1200, "independent_sources": 1200, "role": "exchangeable_nominal_reference" },
+    "benchmark_11cond": { "instances": 3300, "unique_sha256": 3200, "independent_sources": 300, "groups": 100, "classes": 3, "conditions": 11, "expected_duplicates_note": "100 no_sub images are byte-identical between nominal and ring_matched", "role": "paired_shift_evaluation" },
+    "non_train_total": { "instances": 6900, "unique_sha256": 6800, "independent_sources": 3900 },
+    "grand_total_incl_train": { "instances": 8700, "unique_sha256": 8600, "independent_sources": 5700 }
+  },
+  "seeds": {
+    "nominal_pool_split_seed": 20261213,
+    "partition_shuffle_seed": 20261221,
+    "model_optimization_seeds": [0, 1, 2, 3, 4],
+    "cluster_bootstrap_seed": 0,
+    "cluster_bootstrap_replicates": 2000,
+    "aps_randomize": false
+  },
+  "bootstrap_cluster_structure": {
+    "unit": "simulated_source_group",
+    "n_groups": 100,
+    "items_per_group_per_condition": 3,
+    "shared_latent_streams_per_group": ["lens", "source", "observation", "redraw", "exposure"],
+    "note": "Each group pairs no_sub, cdm, and axion renders under matched observational streams across all 11 conditions; resampling entire groups preserves within-group dependence."
+  },
+  "analysis_status": {
+    "pre_specified": [
+      "5-way disjoint partitioning (train_1800 / temp_cal / cp_cal / id_test / benchmark_11cond)",
+      "Primary conformal miscoverage alpha=0.10 (LAC, APS, Mondrian LAC)",
+      "Paired clean-to-shifted transition accounting and asymmetry index",
+      "Selective prediction AURC and failure-detection AUROC (MSP, entropy, MI)",
+      "100-group cluster bootstrap & 5-seed Student-t interval separation"
+    ],
+    "exploratory_or_post_hoc": [
+      "Post-ensemble temperature sharpening ablation (ensemble_post_ts, T_ens=0.5524 fitted on temp_cal)",
+      "Exact within-class vs cross-class Mann-Whitney MI AUROC decomposition (Simpson's paradox audit)",
+      "Multi-bin ECE/AdaECE/CW-ECE sensitivity check (n_bins in {5, 10, 15, 20, 30})",
+      "Ensemble pooling order ablation (linear prob vs log-linear vs raw logit averaging)",
+      "Holm-Bonferroni multiplicity-adjusted sensitivity analysis",
+      "Unanimous 5-seed high-confidence failure forensics gallery"
+    ]
+  },
+  "reproduction_tiers": {
+    "tier_1_analysis_from_saved_logits": "Pure NumPy/PyYAML/Matplotlib/Pillow (no PyTorch or simulator required): reproduces metrics, CIs, figures, Observatory, and 31/31 tests byte-identically.",
+    "tier_2_logit_extraction_from_checkpoints": "Requires PyTorch + public v1.0.0-checkpoints release + local raw Model I datasets (override root via CAUSTIC_DATA_ROOT).",
+    "tier_3_full_retraining_and_simulation": "Not bundled in CAUSTIC; requires upstream ML4SCI/DeepLense-AI-Scientist training runner and pinned Python 3.10 DeepLenseSim/lenstronomy environment."
+  }
+}

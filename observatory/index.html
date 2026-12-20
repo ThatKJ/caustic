@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAUSTIC Observatory — Understanding Where Scientific ML Breaks</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <h1>CAUSTIC</h1>
+        <p class="tagline">Understanding where scientific machine learning breaks.</p>
+      </div>
+    </div>
+    <div class="meta-strip">
+      <span id="meta-experiment">Model I · 11 Conditions · 5 Seeds</span>
+      <span class="sep">·</span>
+      <span id="meta-disjoint">Disjoint SHA-256 verified</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Observatory Views">
+    <button class="tab active" data-tab="atlas" role="tab">Reliability Atlas</button>
+    <button class="tab" data-tab="conformal" role="tab">Conformal Validity</button>
+    <button class="tab" data-tab="calibration" role="tab">Calibration Paradox</button>
+    <button class="tab" data-tab="selective" role="tab">Selective Prediction</button>
+    <button class="tab" data-tab="paired" role="tab">Paired Transitions</button>
+    <button class="tab" data-tab="seeds" role="tab">Seeds &amp; Provenance</button>
+  </nav>
+
+  <main class="container">
+    <section id="view-atlas" class="view active">
+      <div class="section-head">
+        <h2>Observational &amp; Physical Reliability Atlas</h2>
+        <p class="subtitle">Every value originates from saved raw logits extracted read-only from frozen <code>cnn_medium_s4</code> checkpoints and <code>radial_baseline.npz</code>. Zero test-set tuning. Click any row to inspect that condition across tabs.</p>
+      </div>
+
+      <div class="kpi-row" id="kpi-row"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Condition × Metric Matrix (5-Seed CNN Ensemble)</h3>
+          <span class="hint">Color shows column-normalized health (blue/green = stronger, coral = degraded)</span>
+        </div>
+        <div class="table-wrap">
+          <table id="atlas-table" class="atlas-table"></table>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <h3>Core Verified Findings</h3>
+          <ul class="finding-list" id="core-findings"></ul>
+        </div>
+        <div class="panel">
+          <h3>Paired Reference Cutouts (Group 000 · Axion)</h3>
+          <div class="cutout-strip" id="ref-cutouts"></div>
+          <p class="fine-print">Same underlying simulated galaxy lens rendered under controlled perturbations from <code>benchmark_11cond</code>. Simulated Model I data — not real survey observations.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-conformal" class="view">
+      <div class="section-head">
+        <h2>Split Conformal Coverage Under Exchangeability &amp; Shift</h2>
+        <p class="subtitle">Finite-sample coverage P(Y ∈ C(X)) ≥ 1 − α holds <strong>only</strong> under exchangeability with <code>cp_cal</code> (n=1,200). Under shifts, marginal coverage can mask catastrophic class-conditional blind spots.</p>
+      </div>
+      <div class="controls">
+        <label>Method
+          <select id="cp-method">
+            <option value="lac">LAC (1 − p_y)</option>
+            <option value="aps">APS (deterministic cumulative)</option>
+            <option value="mondrian_lac">Mondrian LAC (class-conditional)</option>
+          </select>
+        </label>
+        <label>Miscoverage α
+          <select id="cp-alpha">
+            <option value="0.05">α = 0.05 (target 95%)</option>
+            <option value="0.10" selected>α = 0.10 (target 90%)</option>
+            <option value="0.20">α = 0.20 (target 80%)</option>
+          </select>
+        </label>
+        <label>Model
+          <select id="cp-model">
+            <option value="ensemble_ts" selected>5-Seed Ensemble (member TS)</option>
+            <option value="ensemble_post_ts">5-Seed Ensemble (post-TS)</option>
+            <option value="ensemble_raw">5-Seed Ensemble (raw)</option>
+            <option value="radial_ts">Radial Ridge Baseline (TS)</option>
+          </select>
+        </label>
+      </div>
+      <div class="panel">
+        <h3>Marginal vs. Per-Class Coverage Across Conditions</h3>
+        <div id="cp-chart" class="chart-box"></div>
+      </div>
+      <div class="panel">
+        <h3>Exact Coverage &amp; Set-Size Table</h3>
+        <div class="table-wrap"><table id="cp-table" class="data-table"></table></div>
+      </div>
+    </section>
+
+    <section id="view-calibration" class="view">
+      <div class="section-head">
+        <h2>Calibration Degradation, ECE Illusion &amp; Sharpening Backfire</h2>
+        <p class="subtitle">Post-ensemble temperature scaling (<code>T_ens = 0.552</code> fitted on <code>temp_cal</code>) slashes ID ECE by 8.7× yet systematically increases NLL and overconfidence under distribution shift. Scalar temperature never alters argmax accuracy.</p>
+      </div>
+      <div class="controls">
+        <label>Reliability Diagram Condition
+          <select id="cal-condition"></select>
+        </label>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3>Top-Label ECE Across Conditions</h3>
+          <div id="cal-ece-chart" class="chart-box"></div>
+        </div>
+        <div class="panel">
+          <h3>Proper Scoring Rule (NLL) Across Conditions</h3>
+          <div id="cal-nll-chart" class="chart-box"></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3 id="cal-rel-title">Reliability Diagram</h3>
+          <div id="cal-rel-chart" class="chart-box"></div>
+        </div>
+        <div class="panel">
+          <h3>Radial Baseline Sharpening Warning (T = 0.184)</h3>
+          <div class="table-wrap"><table id="cal-radial-table" class="data-table"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-selective" class="view">
+      <div class="section-head">
+        <h2>Selective Prediction &amp; Uncertainty Signal Comparison</h2>
+        <p class="subtitle">Risk–coverage curves comparing simple softmax confidence (MSP) against entropy and ensemble epistemic disagreement (Mutual Information). On <code>psf_016</code>, pooled <code>MI AUROC = 0.413 [0.347, 0.480]</code> drops below 0.50 due to cross-class Simpson's paradox (<code>no_sub</code> has high MI and 0 errors; <code>axion</code> has lower MI and 64/100 errors), while within-class MI stays higher on errors.</p>
+      </div>
+      <div class="controls">
+        <label>Condition
+          <select id="sel-condition"></select>
+        </label>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3 id="sel-rc-title">Risk–Coverage Curve</h3>
+          <div id="sel-rc-chart" class="chart-box"></div>
+        </div>
+        <div class="panel">
+          <h3>Fixed ID Threshold (80% Nominal Coverage on <code>cp_cal</code>)</h3>
+          <div class="table-wrap"><table id="sel-abstain-table" class="data-table"></table></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Failure-Detection AUROC Across All 11 Conditions (Higher = Better, 0.50 = Random)</h3>
+        <div class="table-wrap"><table id="sel-auroc-table" class="data-table"></table></div>
+      </div>
+    </section>
+
+    <section id="view-paired" class="view">
+      <div class="section-head">
+        <h2>Paired Source-Level Instability &amp; Unanimous Failure Forensics</h2>
+        <p class="subtitle">Matching identical simulated sources between nominal and shifted renders reveals hidden flips, directional drift asymmetry, and unanimous 5-seed confident errors that aggregate accuracy conceals.</p>
+      </div>
+      <div class="controls">
+        <label>Condition
+          <select id="pair-condition"></select>
+        </label>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <h3 id="pair-summary-title">Transition Breakdown (Nominal → Shifted)</h3>
+          <div id="pair-stats" class="pair-stats"></div>
+          <div id="pair-bar" class="chart-box small"></div>
+        </div>
+        <div class="panel">
+          <h3>3×3 Prediction Transition Matrix (Rows = Nominal, Cols = Shifted)</h3>
+          <div id="pair-matrix" class="matrix-wrap"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Real Unanimous 5-Seed High-Confidence Errors (conf ≥ 0.80 in All 5 Seeds)</h3>
+        <div id="pair-gallery" class="gallery-grid"></div>
+      </div>
+    </section>
+
+    <section id="view-seeds" class="view">
+      <div class="section-head">
+        <h2>Per-Seed Optimization Variation &amp; Artifact Provenance</h2>
+        <p class="subtitle">Seeds 0–4 vary weight initialization, batch order, and augmentation RNG on one fixed 1,800-image training split — conditional seed variation, not training-split sampling variance.</p>
+      </div>
+      <div class="controls">
+        <label>Condition
+          <select id="seed-condition"></select>
+        </label>
+      </div>
+      <div class="panel">
+        <h3>Per-Seed Metrics (Temperature-Scaled on <code>temp_cal</code>)</h3>
+        <div class="table-wrap"><table id="seed-table" class="data-table"></table></div>
+      </div>
+      <div class="panel">
+        <h3>Cryptographic Provenance &amp; Disjoint Split Verification</h3>
+        <div id="provenance-block" class="prov-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>CAUSTIC v0.1.0 · Simulated Model I Strong-Lensing Benchmark · Read-only reuse of Shift360 checkpoints</span>
+    <span>No real astronomical survey claims · No unconditional shift coverage claims</span>
+  </footer>
+
+  <script src="data/observatory_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
