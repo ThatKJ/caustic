@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CAUSTIC (pure NumPy, no PyTorch required)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Run unit and integrity tests
+        run: pytest -v
+      - name: Verify saved results byte-for-byte
+        run: caustic verify
+      - name: Verify diagnostics runner reproduces cleanly
+        run: |
+          python scripts/run_diagnostics.py
+          git diff --exit-code results/metrics/caustic_diagnostics_v1.json

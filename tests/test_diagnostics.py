@@ -88,3 +88,45 @@ def test_class_stratified_abstention_and_paired_accounting():
     assert tr["i_to_c"] == 0
     assert tr["asymmetry_index"] == pytest.approx(1.0)
     assert tr["accounting_error"] < 1e-12
+
+
+def test_aps_rand_uses_independent_seeds():
+    rng = np.random.default_rng(123)
+    probs = rng.dirichlet([1.0, 1.0, 1.0], size=120)
+    y = rng.integers(0, 3, size=120)
+    res = conformal_alpha_sweep(
+        probs[:60],
+        y[:60],
+        {"id_like": (probs[60:], y[60:]), "other": (probs[60:], y[60:])},
+        alphas=(0.10,),
+        randomize_seed=42,
+    )
+    assert res["randomize_seed_cal"] == 42
+    assert res["randomize_seeds_eval"]["id_like"] != 42
+    assert res["randomize_seeds_eval"]["other"] != res["randomize_seeds_eval"]["id_like"]
+    cond = res["alphas"]["0.10"]["aps_rand"]["conditions"]["id_like"]
+    assert cond["eval_seed"] == res["randomize_seeds_eval"]["id_like"]
+    lo, hi = cond["marginal_wilson_ci95"]
+    assert 0.0 <= lo <= cond["marginal_coverage"] <= hi <= 1.0
+
+
+def test_monte_carlo_exchangeable_conformal_coverage():
+    from caustic.conformal import fit_split_conformal, predict_conformal_sets
+
+    rng = np.random.default_rng(2026)
+    alpha = 0.10
+    n_cal, n_test, n_trials = 100, 100, 200
+    cov_lac, cov_aps0, emp_aps0 = [], [], []
+    for _ in range(n_trials):
+        p = rng.dirichlet([2.0, 2.0, 2.0], size=n_cal + n_test)
+        y = np.array([rng.choice(3, p=row) for row in p], dtype=np.int64)
+        cal_l = fit_split_conformal(p[:n_cal], y[:n_cal], alpha=alpha, method="lac")
+        cal_a = fit_split_conformal(p[:n_cal], y[:n_cal], alpha=alpha, method="aps", randomize=False)
+        sl = predict_conformal_sets(cal_l, p[n_cal:])
+        sa = predict_conformal_sets(cal_a, p[n_cal:])
+        cov_lac.append(float(np.mean(sl[np.arange(n_test), y[n_cal:]])))
+        cov_aps0.append(float(np.mean(sa[np.arange(n_test), y[n_cal:]])))
+        emp_aps0.append(float(np.mean(sa.sum(axis=1) == 0)))
+    assert np.mean(cov_lac) >= 1.0 - alpha - 0.015
+    assert np.mean(cov_aps0) >= 1.0 - alpha - 0.015
+    assert max(emp_aps0) == 0.0

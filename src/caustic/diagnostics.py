@@ -104,7 +104,14 @@ def conformal_alpha_sweep(
     alphas: Sequence[float] = (0.05, 0.10, 0.20),
     randomize_seed: int = 0,
 ) -> dict[str, Any]:
-    """Compare LAC, APS (u=0), randomized APS, and Mondrian LAC across alpha values."""
+    """Compare LAC, APS (u=0), randomized APS, and Mondrian LAC across alpha values.
+
+    For randomized APS, calibration uses ``randomize_seed`` and each evaluation split
+    receives a distinct deterministic seed (``randomize_seed + 1 + split_index``) so
+    calibration and evaluation uniforms ``u`` are strictly independent even when split
+    sizes match (e.g., ``n_cal == n_id_test == 1200``). Every coverage estimate also
+    carries an exact Wilson 95% score interval.
+    """
     methods = [
         ("lac", "lac", False),
         ("aps_u0", "aps", False),
@@ -112,7 +119,13 @@ def conformal_alpha_sweep(
         ("mondrian_lac", "mondrian_lac", False),
     ]
     k = int(cal_probs.shape[1])
-    out: dict[str, Any] = {"randomize_seed": int(randomize_seed), "alphas": {}}
+    eval_names = list(eval_sets.keys())
+    eval_seeds = {cname: int(randomize_seed) + 1 + idx for idx, cname in enumerate(eval_names)}
+    out: dict[str, Any] = {
+        "randomize_seed_cal": int(randomize_seed),
+        "randomize_seeds_eval": eval_seeds,
+        "alphas": {},
+    }
     for alpha in alphas:
         akey = f"{alpha:.2f}"
         out["alphas"][akey] = {}
@@ -123,27 +136,44 @@ def conformal_alpha_sweep(
                 alpha=float(alpha),
                 method=method,
                 randomize=randomize,
-                seed=randomize_seed,
+                seed=int(randomize_seed),
             )
             cond_res: dict[str, Any] = {}
-            for cname, (probs, y) in eval_sets.items():
+            for cname in eval_names:
+                probs, y = eval_sets[cname]
                 y_arr = np.asarray(y, dtype=np.int64)
-                cset = predict_conformal_sets(cal, probs, seed=randomize_seed)
-                covered = cset[np.arange(len(y_arr)), y_arr]
+                n_all = int(len(y_arr))
+                cset = predict_conformal_sets(cal, probs, seed=eval_seeds[cname])
+                covered = cset[np.arange(n_all), y_arr]
                 sizes = np.sum(cset, axis=1)
-                per_class = {
-                    str(c): float(np.mean(covered[y_arr == c])) if np.any(y_arr == c) else None
-                    for c in range(k)
-                }
+                n_cov = int(np.sum(covered))
+                per_class: dict[str, float | None] = {}
+                per_class_ci: dict[str, list[float] | None] = {}
+                for c in range(k):
+                    mask = y_arr == c
+                    nc = int(np.sum(mask))
+                    if nc:
+                        kc = int(np.sum(covered[mask]))
+                        per_class[str(c)] = float(kc / nc)
+                        lo, hi = wilson_ci(kc, nc)
+                        per_class_ci[str(c)] = [lo, hi]
+                    else:
+                        per_class[str(c)] = None
+                        per_class_ci[str(c)] = None
                 vals = [v for v in per_class.values() if v is not None]
+                mlo, mhi = wilson_ci(n_cov, n_all)
                 cond_res[cname] = {
-                    "marginal_coverage": float(np.mean(covered)),
+                    "n": n_all,
+                    "marginal_coverage": float(n_cov / n_all),
+                    "marginal_wilson_ci95": [mlo, mhi],
                     "worst_class_coverage": float(min(vals)) if vals else None,
                     "per_class_coverage": per_class,
+                    "per_class_wilson_ci95": per_class_ci,
                     "mean_set_size": float(np.mean(sizes)),
                     "empty_rate": float(np.mean(sizes == 0)),
                     "singleton_rate": float(np.mean(sizes == 1)),
                     "full_set_rate": float(np.mean(sizes == k)),
+                    "eval_seed": eval_seeds[cname] if randomize else None,
                 }
             out["alphas"][akey][label] = {"calibrator": cal, "conditions": cond_res}
     return out
