@@ -3,9 +3,12 @@
 **Understanding where scientific machine learning uncertainty breaks.**
 
 [![CI](https://github.com/ThatKJ/caustic/actions/workflows/ci.yml/badge.svg)](https://github.com/ThatKJ/caustic/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-D99B38.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-8BA89E.svg)](pyproject.toml)
+[![Release](https://img.shields.io/badge/Release-v0.1.0-D99B38.svg)](https://github.com/ThatKJ/caustic/releases/tag/v0.1.0)
+[![Live Observatory](https://img.shields.io/badge/Live%20Observatory-GitHub%20Pages-8BA89E.svg)](https://thatkj.github.io/caustic/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-9095A2.svg)](LICENSE)
 [![Zero PyTorch](https://img.shields.io/badge/Verify-Pure%20NumPy%20(no%20PyTorch)-9095A2.svg)](REPRODUCIBILITY.md)
+
+**Explore interactively:** **[Live CAUSTIC Observatory →](https://thatkj.github.io/caustic/)** *(offline static explorer — zero external tracking, zero cloning needed)*
 
 > **Naming note:** **CAUSTIC** (singular) is an independent calibration, conformal-validity, and shift-audit study. It is unrelated to [`Ciela-Institute/caustics`](https://github.com/Ciela-Institute/caustics) (plural), the differentiable PyTorch strong-lensing simulator.
 
@@ -91,7 +94,7 @@ caustic verify                   # 91/91 exact checks, max_abs_diff = 0.0
 python scripts/run_diagnostics.py
 ```
 
-Open the offline interactive **Observatory** explorer:
+Open the interactive **Observatory** live at **[thatkj.github.io/caustic](https://thatkj.github.io/caustic/)** (or locally):
 
 ```bash
 open observatory/index.html

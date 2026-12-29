@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use CAUSTIC in research, please cite it using this metadata."
+title: "CAUSTIC: Understanding Where Scientific Machine Learning Uncertainty Breaks"
+type: software
+authors:
+  - family-names: Joshi
+    given-names: Kirtan
+    alias: ThatKJ
+version: 0.1.0
+date-released: 2026-12-29
+license: MIT
+repository-code: "https://github.com/ThatKJ/caustic"
+url: "https://thatkj.github.io/caustic/"
+keywords:
+  - gravitational-lensing
+  - dark-matter
+  - uncertainty-quantification
+  - conformal-prediction
+  - calibration
+  - distribution-shift
+  - scientific-ml
