@@ -55,7 +55,26 @@ def fit_temperature_scaling(
     return float(math.exp(0.5 * (a + b)))
 
 
-def uncertainty_scores_single(probs: np.ndarray) -> dict[str, np.ndarray]:
+def logit_margin_uncertainty(logits: np.ndarray) -> np.ndarray:
+    """Negative raw logit margin ``-(z_(1) - z_(2))`` (higher = more uncertain).
+
+    Warning: raw logit margins are scale-dependent. Multiplying a single model's
+    logits by ``1/T`` (T > 0) preserves its within-model ranking (AUROC/AURC)
+    identically, but changes absolute margin values — so raw margins must NOT be
+    pooled or compared directly across models with different logit scales.
+    """
+    z = np.asarray(logits, dtype=np.float64)
+    if z.ndim != 2 or z.shape[1] < 2:
+        raise ValueError(f"Expected logits of shape (N, K) with K >= 2, got {z.shape}")
+    sorted_z = np.sort(z, axis=1)
+    margin = sorted_z[:, -1] - sorted_z[:, -2]
+    return -margin
+
+
+def uncertainty_scores_single(
+    probs: np.ndarray,
+    logits: np.ndarray | None = None,
+) -> dict[str, np.ndarray]:
     """Compute single-model inference-time uncertainty signals (higher = more uncertain)."""
     p = np.asarray(probs, dtype=np.float64)
     msp_unc = 1.0 - np.max(p, axis=1)
@@ -63,11 +82,14 @@ def uncertainty_scores_single(probs: np.ndarray) -> dict[str, np.ndarray]:
     sorted_p = np.sort(p, axis=1)
     margin_unc = 1.0 - (sorted_p[:, -1] - sorted_p[:, -2])
     ent = predictive_entropy(p, normalized=True)
-    return {
+    out = {
         "msp_uncertainty": msp_unc,
         "margin_uncertainty": margin_unc,
         "entropy": ent,
     }
+    if logits is not None:
+        out["logit_margin_uncertainty"] = logit_margin_uncertainty(logits)
+    return out
 
 
 def ensemble_uncertainty_decomposition(seed_probs: np.ndarray) -> dict[str, np.ndarray]:

@@ -22,10 +22,16 @@
 
 ---
 
-## Day 1 — *(Pending approval)*
-- **Hypothesis / Goal:**
-- **Math foundations reviewed:**
-- **Independent exercise completed by Kirtan:**
-- **Changes made & tests verified:**
-- **Failures / surprises / negative results:**
-- **Decision / open question for Day 2:**
+## Day 1 — `2026-12-21` *(Awaiting Kirtan's review before commit or Day 2)*
+- **Hypothesis:** On `K=3` strong-lensing classifiers, negative raw logit margin `-(z_(1) - z_(2))` avoids softmax saturation and may outperform or differ from `MSP`, probability margin (`PM`), and normalized entropy (`H`), while pooling raw margins across differently scaled models should degrade ranking.
+- **Mode:** Reading-based learning (Textbook Session 1, Chapters 1–4, PDF pp. 3–9).
+- **Changes made (uncommitted, local only):**
+  - Added `logit_margin_uncertainty()` + optional `logits=` parameter to `uncertainty_scores_single()` in `src/caustic/calibration.py`.
+  - Added 4 unit tests in `tests/test_day1_logit_margin.py` (full suite: **`35/35 passed in 0.15s`**).
+  - Added read-only benchmark script `scripts/day1_logit_margin_benchmark.py` writing `results/metrics/day1_logit_margin_benchmark.json` and `results/metrics/day1_logit_margin_table.csv`.
+- **Verified empirical results:**
+  - **Single-model `T`-scaling invariance:** `max |ΔAUROC| = 0.00e+00` across all 6 models × 5 conditions.
+  - **Negative result — `LM` did NOT beat `MSP`, `PM`, or `H` on the CNN ensemble:** On `raw_logit_avg`, `LM` was significantly *worse* than `MSP` on **5/11** conditions after Holm–Bonferroni (`p_holm = 0.0110`), led by **`mass_1025`: `LM = 0.729` vs `MSP = 0.814` (`−0.085 [−0.105, −0.067]`) and vs `H = 0.910` (`−0.181`)** (`0/11` significant wins). Same pattern on `memTS_logit_avg` (**6/11** significantly worse, incl. `psf_016 p_holm = 0.0420`). *Why:* `z_(1) − z_(2)` ignores the 3rd class `z_(3)`, failing to distinguish a 3-way tie from a 2-way toss-up!
+  - **Model-family nuance:** On the *linear* `radial_baseline`, `LM` slightly exceeded `MSP`/`H` (`nominal: 0.772 vs 0.741 vs 0.697`; `psf_016: 0.702 vs 0.674 vs 0.643`).
+  - **Cross-model scale-mismatch stress test (`seed2 T=0.61 + seed3 T=1.48 + radial T=0.18`):** Raw margins differed by **8.5×** (`0.36` vs `3.06`), hurting pooled `nominal` (`raw_LM 0.707` vs `TS_LM 0.792`, `TS_MSP 0.800`) and `psf_016` (`0.674` vs `0.739`). *Surprise on `bkg_002`:* `raw_LM = 0.684` beat `TS_LM = 0.522` only because `T=0.184` amplified `radial`'s 200 wrong predictions to extreme certainty (`margin ≈ 19.1`), dominating the pooled ranking with errors!
+- **Decision:** Keep `logit_margin_uncertainty` strictly as an optional baseline (do NOT replace `MSP` or `H` as primary uncertainty signals). Stop here for Kirtan's review before committing or advancing to Day 2.

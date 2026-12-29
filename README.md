@@ -46,13 +46,15 @@ caustic/
 │   ├── provenance.py                 # SHA-256 verification & 5-way disjoint splits
 │   ├── inference.py                  # Read-only raw-logit extractor (CNN seeds + radial ridge)
 │   ├── metrics.py                    # Pure-NumPy calibration, AUROC, AURC, paired transitions
-│   ├── calibration.py                # Temperature scaling & ensemble MI/entropy decomposition
+│   ├── calibration.py                # Temperature scaling, logit margin & ensemble MI decomposition
 │   ├── conformal.py                  # From-scratch Split CP (LAC, APS, Mondrian LAC)
+│   ├── diagnostics.py                # Multi-bin ECE, T-shift, CP sweeps, MW decomp, fairness & paired checks
 │   ├── stats.py                      # Paired cluster bootstrap (100 groups) & Student-t CIs
 │   ├── pipeline.py                   # Deterministic runner + independent recalculation check
 │   ├── figures.py                    # 6 publication-grade PNG/SVG figures
 │   └── cli.py                        # `caustic extract|run|verify|figures`
-├── tests/                            # 28 unit + artifact-integrity tests
+├── scripts/                          # Standalone Day 1 logit-margin & Days 2-5 diagnostics runners
+├── tests/                            # 40 unit, diagnostic & artifact-integrity tests
 ├── results/                          # Manifests, compact logits (.npz), JSON/CSV metrics, figures
 ├── observatory/                      # Minimalist dark-obsidian static results explorer
 ├── RESEARCH_REPORT.md                # Full scientific report with CIs and negative results
@@ -64,6 +66,16 @@ caustic/
 └── EXPERIMENT_LOG.md                 # Timestamped verification & decision ledger
 ```
 
+## Extended Diagnostics (v0.1 Additions)
+
+- **Raw logit margin baseline (`scripts/day1_logit_margin_benchmark.py`, `results/metrics/day1_logit_margin_benchmark.json`):** Negative raw logit margin `-(z_(1) - z_(2))` wins `0/11` conditions and loses significantly to `MSP` on `5/11` under `raw_logit_avg` (`p_holm = 0.0110`; worst on `mass_1025`: `0.729` vs. `MSP` `0.814` and Entropy `0.910`), while preserving exact single-model `T`-invariance (`0.00e+00`).
+- **Consolidated diagnostics (`src/caustic/diagnostics.py`, `scripts/run_diagnostics.py`, `results/metrics/caustic_diagnostics_v1.json`):**
+  - Multi-bin calibration (`n_bins ∈ {5, 10, 15, 20, 30}`: `ECE`, `AdaECE`, `CW-ECE`, `Brier`, `NLL`).
+  - Temperature-scaling shift sensitivity (`raw_logit_avg`, `radial_baseline`, and all 5 seeds: all 3 `T < 1` seeds worsen `psf_016` and `ring_matched` NLL; both `T > 1` seeds improve both).
+  - Split conformal `α ∈ {0.05, 0.10, 0.20}` sweep comparing `LAC`, `APS (u=0)` (`0.0%` empty sets), randomized `APS` (`seed=0`), and `Mondrian LAC`.
+  - Exact Mann–Whitney `U` within- vs. cross-class decomposition confirming both directions of Simpson's paradox (`identity_error ≤ 1.1e-16`), plus Wilson score CIs and Holm–Bonferroni step-down.
+  - Class-stratified abstention fairness at the `cp_cal` 90%-coverage threshold and exact paired transition accounting (`accounting_error ≤ 1.7e-17`).
+
 ## Quick Reproduction
 
 ```bash
@@ -71,6 +83,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 caustic verify
 pytest -v
+python scripts/run_diagnostics.py
 ```
 
 To open the **CAUSTIC Observatory** locally:
